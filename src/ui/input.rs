@@ -7,6 +7,7 @@ pub(super) struct Keys {
     pub(super) quit: bool,
     pub(super) escape: bool,
     pub(super) enter: bool,
+    pub(super) tab: bool,
     pub(super) up: usize,
     pub(super) down: usize,
 }
@@ -16,16 +17,29 @@ impl Keys {
         // Held-down Enter or Esc must not act again on every key repeat.
         let escape = first_press(&input.events, Key::Escape);
         let enter = first_press(&input.events, Key::Enter);
+        let tab = first_press(&input.events, Key::Tab);
+        input.consume_key(Modifiers::NONE, Key::Tab);
         input.consume_key(Modifiers::NONE, Key::Escape);
         input.consume_key(Modifiers::NONE, Key::Enter);
         Self {
             quit: input.consume_key(Modifiers::COMMAND, Key::Q),
             escape,
             enter,
+            tab,
             up: input.count_and_consume_key(Modifiers::NONE, Key::ArrowUp),
             down: input.count_and_consume_key(Modifiers::NONE, Key::ArrowDown),
         }
     }
+}
+
+/// Whether the user is typing or editing text, which belongs in the search box.
+pub(super) fn starts_typing(events: &[Event]) -> bool {
+    events.iter().any(|event| match event {
+        Event::Text(text) => !text.is_empty(),
+        Event::Paste(_) => true,
+        Event::Key { key, pressed, .. } => *pressed && *key == Key::Backspace,
+        _ => false,
+    })
 }
 
 /// Drops keystrokes queued from before the window was shown.

@@ -1,44 +1,89 @@
-//! Draws the search box, errors and result list.
+//! Lays out the window: background, border and the page inside it.
 
-use eframe::egui;
+mod chrome;
+mod prompt;
+mod results;
+mod row;
+mod tabs;
 
-use super::Launcher;
+use eframe::egui::{self, CornerRadius, Frame, Margin, Stroke, StrokeKind};
+
+use super::{Launcher, View, theme};
+
+use chrome::count_label;
+pub(super) use chrome::{footer, header};
+
+/// What the user clicked while a frame was drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Action {
+    None,
+    Launch,
+    OpenSettings,
+    CloseSettings,
+}
 
 impl Launcher {
-    /// Draws the window; returns true if a result was clicked.
-    pub(super) fn draw(&mut self, ui: &mut egui::Ui) -> bool {
-        let search_box = ui.add(
-            egui::TextEdit::singleline(&mut self.query)
-                .hint_text("Type to search")
-                .font(egui::TextStyle::Heading)
-                .desired_width(f32::INFINITY),
+    /// Paints the whole window and reports what was clicked.
+    pub(super) fn show_window(&mut self, ui: &mut egui::Ui) -> Action {
+        let palette = theme::palette(self.prefs.settings.theme);
+        let rect = ui.max_rect();
+        theme::paint_background(ui.painter(), rect, &palette);
+        ui.painter().rect_stroke(
+            rect,
+            CornerRadius::ZERO,
+            Stroke::new(1.0, palette.outline),
+            StrokeKind::Inside,
         );
-        // It is the only input, so it always keeps keyboard focus.
-        search_box.request_focus();
-        if search_box.changed() {
-            self.launch_error = None;
-            self.refresh();
-        }
+        // No fill, so the background shows through.
+        egui::CentralPanel::default()
+            .frame(Frame::new().inner_margin(Margin::same(10)))
+            .show(ui, |ui| self.draw(ui))
+            .inner
+    }
 
-        let errors = [self.hotkey.as_ref().err(), self.launch_error.as_ref()];
-        for error in errors.into_iter().flatten() {
+    fn draw(&mut self, ui: &mut egui::Ui) -> Action {
+        match self.view {
+            View::Search => self.draw_search(ui),
+            View::Settings => self.draw_settings(ui),
+        }
+    }
+
+    fn draw_search(&mut self, ui: &mut egui::Ui) -> Action {
+        let palette = theme::palette(self.prefs.settings.theme);
+        header(ui, &palette, "blinkr", self.hotkey.is_ok());
+        let mut action = self.draw_prompt(ui, &palette);
+        self.draw_tabs(ui, &palette);
+        self.draw_errors(ui);
+        // Placed before the list, so the list gets only what is left.
+        let escape = if self.hotkey.is_ok() { "hide" } else { "quit" };
+        let searching = !self.query.is_empty();
+        let mut keys = vec![("ENTER", "run"), ("ESC", escape), ("CTRL+Q", "quit")];
+        if !searching {
+            keys.insert(1, ("TAB", "switch list"));
+        }
+        let count = count_label(self.results.len(), searching);
+        footer(ui, &palette, &keys, Some(&count));
+
+        if self.draw_results(ui, &palette) {
+            action = Action::Launch;
+        }
+        action
+    }
+
+    pub(super) fn draw_errors(&self, ui: &mut egui::Ui) {
+        let launcher_errors = [self.hotkey.as_ref().err(), self.launch_error.as_ref()];
+        let list_errors = [
+            self.history.error.as_ref(),
+            self.hidden.error.as_ref(),
+            self.icons.error.as_ref(),
+        ];
+        for error in launcher_errors
+            .into_iter()
+            .chain(list_errors)
+            .flatten()
+            .chain(self.prefs.errors())
+        {
             ui.colored_label(ui.visuals().error_fg_color, error.to_string());
         }
-
-        let mut clicked = false;
-        ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
-            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-            for (row, &index) in self.results.iter().enumerate() {
-                let Some(app) = self.apps.get(index) else {
-                    continue;
-                };
-                let label = ui.selectable_label(row == self.selected, app.name.as_str());
-                if label.clicked() {
-                    self.selected = row;
-                    clicked = true;
-                }
-            }
-        });
-        clicked
     }
 }
