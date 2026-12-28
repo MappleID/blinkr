@@ -1,5 +1,34 @@
 # Changelog
 
+## v1.3 (2026-12-27)
+
+Lists Store apps and games, and lets you choose the hotkey.
+
+### Added
+- **Store and packaged apps** in the list.
+- **Game shortcuts:** Steam, Epic and similar `.url` shortcuts from the Start Menu and Desktop.
+- **Configurable hotkey** in Settings. Alt+Space is still the default.
+- **Uninstall button** at the end of the Settings list, with a confirm step.
+- **Downloadable `blinkr.exe`** on each release, with a SHA-256 file.
+- MIT license, supported Windows versions, and GitHub Actions checks.
+
+### Before and after
+
+| Measure | v1.2 | v1.3 |
+|---|---:|---:|
+| Store and packaged apps listed | 0 | 50 |
+| `.url` game shortcuts listed | 0 | 22 |
+| Time added to startup by listing Store apps | 0 s | about 0.7 s |
+| Program size | 7.4 MB | 7.7 MB |
+| Tests passing | 121 | 149 |
+
+**How it was measured:** one Windows 11 PC, release build. App and game counts depend on what is installed.
+
+### Not yet tested
+- Launching a Store app or game from Blinkr.
+- Recording a hotkey on a real keyboard, and a real uninstall.
+- Windows 10.
+
 ## v1.2 (2026-12-27)
 
 Much lighter on your PC, and you can now choose where the window opens and how big it is.

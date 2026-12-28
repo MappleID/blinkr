@@ -1,7 +1,7 @@
 use super::*;
 use crate::types::{
-    FontChoice, Layout, ListMode, MAX_FONT_SIZE, MAX_HEIGHT, MAX_WIDTH, MIN_FONT_SIZE, MIN_HEIGHT,
-    MIN_WIDTH, Position, Theme,
+    FontChoice, HotkeyBinding, Layout, ListMode, MAX_FONT_SIZE, MAX_HEIGHT, MAX_WIDTH,
+    MIN_FONT_SIZE, MIN_HEIGHT, MIN_WIDTH, Position, Theme,
 };
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -165,4 +165,22 @@ fn layout_size_is_clamped() {
     });
     assert_eq!((clamped.width, clamped.height), (MIN_WIDTH, MAX_HEIGHT));
     assert_eq!(clamped.position, None);
+}
+
+#[test]
+fn hotkey_round_trips_and_bad_values_fall_back() {
+    let binding = HotkeyBinding {
+        ctrl: true,
+        alt: false,
+        shift: true,
+        key: egui::Key::F8,
+    };
+    let settings = Settings {
+        hotkey: binding,
+        ..Settings::default()
+    };
+    assert_eq!(parse(&serialize(&settings)).hotkey, binding);
+    for bad in ["hotkey=shift+A", "hotkey=banana", "hotkey=", "font=vt323"] {
+        assert_eq!(parse(bad).hotkey, HotkeyBinding::default(), "{bad}");
+    }
 }

@@ -66,6 +66,28 @@ pub struct Settings {
     pub layout: Layout,
     /// Blend a little of the previous frame in while the list scrolls.
     pub motion_blur: bool,
+    /// The global shortcut that shows and hides the window.
+    pub hotkey: HotkeyBinding,
+}
+
+/// A global shortcut: modifiers plus one key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HotkeyBinding {
+    pub ctrl: bool,
+    pub alt: bool,
+    pub shift: bool,
+    pub key: egui::Key,
+}
+
+impl Default for HotkeyBinding {
+    fn default() -> Self {
+        Self {
+            ctrl: false,
+            alt: true,
+            shift: false,
+            key: egui::Key::Space,
+        }
+    }
 }
 
 /// The window's size and where it opens.
@@ -128,6 +150,7 @@ impl Default for Settings {
             hide_windows_tools: false,
             layout: Layout::default(),
             motion_blur: false,
+            hotkey: HotkeyBinding::default(),
         }
     }
 }
@@ -141,6 +164,7 @@ pub enum AppError {
     Settings { path: PathBuf, source: io::Error },
     Autostart(String),
     Icon(String),
+    Uninstall(String),
 }
 
 impl fmt::Display for AppError {
@@ -157,6 +181,7 @@ impl fmt::Display for AppError {
             }
             Self::Autostart(message) => write!(f, "startup option: {message}"),
             Self::Icon(message) => write!(f, "icons: {message}"),
+            Self::Uninstall(message) => write!(f, "uninstall: {message}"),
         }
     }
 }
@@ -169,7 +194,8 @@ impl Error for AppError {
             | Self::Hotkey(_)
             | Self::Ui(_)
             | Self::Autostart(_)
-            | Self::Icon(_) => None,
+            | Self::Icon(_)
+            | Self::Uninstall(_) => None,
         }
     }
 }

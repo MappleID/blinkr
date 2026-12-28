@@ -18,11 +18,13 @@ impl Keys {
         let escape = first_press(&input.events, Key::Escape);
         let enter = first_press(&input.events, Key::Enter);
         let tab = first_press(&input.events, Key::Tab);
+        // A held Ctrl+Q left over from recording a shortcut must not quit.
+        let quit = first_press(&input.events, Key::Q);
         input.consume_key(Modifiers::NONE, Key::Tab);
         input.consume_key(Modifiers::NONE, Key::Escape);
         input.consume_key(Modifiers::NONE, Key::Enter);
         Self {
-            quit: input.consume_key(Modifiers::COMMAND, Key::Q),
+            quit: input.consume_key(Modifiers::COMMAND, Key::Q) && quit,
             escape,
             enter,
             tab,

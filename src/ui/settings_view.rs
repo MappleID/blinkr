@@ -37,8 +37,17 @@ impl Launcher {
                 }
             });
         });
-        view::footer(ui, &palette, &[("ESC", "back"), ("CTRL+Q", "quit")], None);
-
+        let escape = if self.recorder.active || self.uninstaller.confirming {
+            "cancel"
+        } else {
+            "back"
+        };
+        let mut keys = vec![("ESC", escape)];
+        // Every key belongs to the recorder while it listens.
+        if !self.recorder.active {
+            keys.push(("CTRL+Q", "quit"));
+        }
+        view::footer(ui, &palette, &keys, None);
         egui::ScrollArea::vertical()
             .auto_shrink(false)
             .show(ui, |ui| {
@@ -46,6 +55,9 @@ impl Launcher {
                 self.draw_options(ui, &palette);
                 if self.draw_window_options(ui, &palette) {
                     action = Action::EditLayout;
+                }
+                if self.draw_uninstall(ui, &palette) {
+                    action = Action::Uninstall;
                 }
             });
         action
@@ -87,6 +99,12 @@ impl Launcher {
             ui.colored_label(palette.dim, note);
         }
 
+        self.draw_hotkey(ui, palette);
+        if list_changed {
+            self.select_first();
+            self.refresh();
+        }
+
         widgets::section(ui, palette, "STARTUP");
         // Unknown state (the error is shown above) cannot be toggled.
         let known = self.prefs.autostart();
@@ -96,10 +114,6 @@ impl Launcher {
         });
         if toggle.inner.changed() {
             self.prefs.set_autostart(enabled);
-        }
-        if list_changed {
-            self.select_first();
-            self.refresh();
         }
     }
 }

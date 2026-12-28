@@ -5,16 +5,21 @@ use egui::{self, Align, Frame, Layout, RichText, Stroke, TextStyle};
 use crate::ui::{MAX_RESULTS, theme::Palette, widgets};
 
 /// The title, with the hotkey hint at the right when there is a hotkey.
-pub(in crate::ui) fn header(ui: &mut egui::Ui, palette: &Palette, title: &str, hotkey: bool) {
+pub(in crate::ui) fn header(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    title: &str,
+    hotkey: Option<&str>,
+) {
     ui.horizontal(|ui| {
         ui.label(
             RichText::new(format!("{title}_"))
                 .text_style(TextStyle::Heading)
                 .color(palette.accent),
         );
-        if hotkey {
+        if let Some(hotkey) = hotkey {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                widgets::key_hint(ui, palette, "ALT+SPACE", "");
+                widgets::key_hint(ui, palette, hotkey, "");
             });
         }
     });

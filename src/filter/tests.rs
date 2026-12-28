@@ -111,3 +111,21 @@ fn keeps_real_apps() {
         assert!(!is_extra(name), "{name}");
     }
 }
+
+#[test]
+fn judges_store_apps_and_games_by_name_only() {
+    let app = |name: &str, path: &str| AppEntry {
+        name: name.to_owned(),
+        path: PathBuf::from(path),
+    };
+    for name in ["Quick Assist", "Click to Do", "Windows Backup"] {
+        let entry = app(name, r"shell:AppsFolder\Family!App");
+        assert!(is_windows_tool(&entry), "{name}");
+    }
+    for name in ["Calculator", "Get Help", "Windows Security", "Spotify"] {
+        let entry = app(name, r"shell:AppsFolder\Family!App");
+        assert!(!is_windows_tool(&entry) && !is_extra(name), "{name}");
+    }
+    let game = app("Terraria", r"C:\Users\Me\Desktop\Terraria.url");
+    assert!(!is_windows_tool(&game) && !is_extra(&game.name));
+}

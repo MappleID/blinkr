@@ -7,6 +7,7 @@ mod fonts;
 mod gear;
 mod hidden_apps;
 mod history;
+mod hotkey_panel;
 mod icon_cache;
 mod input;
 mod layout;
@@ -19,6 +20,7 @@ mod settings_view;
 #[cfg(test)]
 mod tests;
 mod theme;
+mod uninstall_panel;
 mod view;
 mod visibility;
 mod widgets;
@@ -34,9 +36,11 @@ use crate::{
 use caret::Blink;
 use hidden_apps::HiddenApps;
 use history::History;
+use hotkey_panel::Recorder;
 use icon_cache::IconCache;
 use motion::Motion;
 use preferences::Preferences;
+use uninstall_panel::Uninstaller;
 
 const TITLE: &str = "Blinkr";
 const SIZE: [f32; 2] = [600.0, 400.0];
@@ -53,13 +57,9 @@ pub fn run(apps: Vec<AppEntry>) -> Result<(), AppError> {
         size: SIZE,
     };
     window::run(spec, |ctx| {
-        let mut launcher = Launcher::new(
-            apps,
-            Hotkey::register(ctx),
-            Preferences::load(),
-            History::load(),
-            HiddenApps::load(),
-        );
+        let prefs = Preferences::load();
+        let hotkey = Hotkey::register(ctx, prefs.settings.hotkey);
+        let mut launcher = Launcher::new(apps, hotkey, prefs, History::load(), HiddenApps::load());
         let order = list::load_order(&launcher.apps, &launcher.history.paths);
         launcher.icons.start(ctx, order);
         if autostart::launched_at_startup() {
@@ -81,8 +81,10 @@ enum View {
 
 struct Launcher {
     apps: Vec<AppEntry>,
-    /// Without a hotkey the window can never be hidden.
-    hotkey: Result<Hotkey, AppError>,
+    /// Without a working hotkey the window can never be hidden.
+    hotkey: Hotkey,
+    recorder: Recorder,
+    uninstaller: Uninstaller,
     prefs: Preferences,
     history: History,
     /// Apps the user removed from All Apps.
@@ -115,7 +117,7 @@ struct Launcher {
 impl Launcher {
     fn new(
         apps: Vec<AppEntry>,
-        hotkey: Result<Hotkey, AppError>,
+        hotkey: Hotkey,
         prefs: Preferences,
         history: History,
         hidden: HiddenApps,
@@ -123,6 +125,8 @@ impl Launcher {
         let mut launcher = Self {
             apps,
             hotkey,
+            recorder: Recorder::default(),
+            uninstaller: Uninstaller::default(),
             prefs,
             history,
             hidden,

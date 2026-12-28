@@ -84,6 +84,11 @@ impl Preferences {
         font_changed || size_changed || theme_changed
     }
 
+    /// Nothing is written from now on, so uninstalling stays uninstalled.
+    pub(super) fn stop_saving(&mut self) {
+        self.save = |_| Ok(());
+    }
+
     pub(super) fn save_if_changed(&mut self) {
         if self.settings == self.written {
             return;

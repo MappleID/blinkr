@@ -1,6 +1,6 @@
 //! The settings file's `key=value` lines.
 
-use super::geometry::sane_position;
+use super::{geometry::sane_position, hotkey};
 use crate::types::{
     DEFAULT_HEIGHT, DEFAULT_WIDTH, FontChoice, ListMode, MAX_FONT_SIZE, MAX_HEIGHT, MAX_WIDTH,
     MIN_FONT_SIZE, MIN_HEIGHT, MIN_WIDTH, Position, Settings, Theme,
@@ -36,6 +36,7 @@ pub(super) fn parse(text: &str) -> Settings {
             }
             "position" => settings.layout.position = parse_position(value),
             "motion_blur" => settings.motion_blur = value.parse().unwrap_or_default(),
+            "hotkey" => settings.hotkey = hotkey::parse(value).unwrap_or_default(),
             _ => {}
         }
     }
@@ -133,5 +134,7 @@ pub(super) fn serialize(settings: &Settings) -> String {
     if let Some(Position { x, y }) = layout.position {
         text.push_str(&format!("position={x},{y}\n"));
     }
+    let shortcut = hotkey::serialize(&settings.hotkey);
+    text.push_str(&format!("hotkey={shortcut}\n"));
     text
 }

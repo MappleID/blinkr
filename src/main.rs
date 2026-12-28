@@ -14,8 +14,10 @@ mod search;
 mod settings;
 mod types;
 mod ui;
+mod uninstall;
 mod window;
 
 fn main() -> Result<(), types::AppError> {
+    uninstall::mark_running();
     ui::run(scanner::scan()?)
 }

@@ -21,6 +21,8 @@ const TOOL_FOLDERS: &[&str] = &[
 const TOOLS: &[&str] = &[
     "administrative tools",
     "character map",
+    "click to do",
+    "get started",
     "internet explorer",
     "livecaptions",
     "magnify",
@@ -31,6 +33,7 @@ const TOOLS: &[&str] = &[
     "remote desktop connection",
     "steps recorder",
     "voiceaccess",
+    "windows backup",
     "windows fax and scan",
     "windows media player legacy",
     "windows speech recognition",

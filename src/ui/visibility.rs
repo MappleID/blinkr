@@ -22,7 +22,7 @@ impl Launcher {
     /// Waits for Alt+Space before appearing. Stays visible without a hotkey,
     /// since nothing could bring the window back.
     pub(super) fn start_hidden(&mut self) {
-        if self.hotkey.is_ok() {
+        if self.hotkey.active().is_some() {
             self.visible = false;
             self.hide_on_first_frame = true;
         }
@@ -41,7 +41,8 @@ impl Launcher {
         self.prefs.save_if_changed();
         // An unconfirmed layout does not outlive the window being hidden.
         self.cancel_layout();
-        if self.hotkey.is_ok() {
+        self.close_prompts();
+        if self.hotkey.active().is_some() {
             self.visible = false;
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
         }
@@ -49,12 +50,20 @@ impl Launcher {
 
     /// Returns to the search page, ready for typing.
     pub(super) fn show_search(&mut self) {
+        self.close_prompts();
         self.view = View::Search;
         self.focus_box = true;
     }
 
     pub(super) fn open_settings(&mut self) {
+        self.close_prompts();
         self.prefs.refresh_autostart();
         self.view = View::Settings;
+    }
+
+    /// Recording and confirming do not outlive the page they were started on.
+    pub(super) fn close_prompts(&mut self) {
+        self.recorder.stop();
+        self.uninstaller.confirming = false;
     }
 }

@@ -13,6 +13,7 @@ pub(crate) use geometry::clamp_layout;
 
 mod format;
 mod geometry;
+mod hotkey;
 
 const FOLDER: &str = "blinkr";
 const FILE_NAME: &str = "settings.txt";

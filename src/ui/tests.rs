@@ -2,6 +2,8 @@
 //! and nothing is written to disk.
 
 mod harness;
+mod prompts;
+mod uninstall;
 mod window;
 
 use std::{path::PathBuf, time::Duration};

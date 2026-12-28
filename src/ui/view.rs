@@ -9,6 +9,7 @@ mod tabs;
 use egui::{self, CornerRadius, Frame, Margin, Stroke, StrokeKind};
 
 use super::{Launcher, View, theme};
+use crate::hotkey;
 
 use chrome::count_label;
 pub(super) use chrome::{footer, header};
@@ -25,6 +26,8 @@ pub(super) enum Action {
     KeepLayout,
     CancelLayout,
     ResetLayout,
+    /// Confirmed on the settings page.
+    Uninstall,
 }
 
 impl Launcher {
@@ -60,12 +63,13 @@ impl Launcher {
 
     fn draw_search(&mut self, ui: &mut egui::Ui) -> Action {
         let palette = theme::palette(self.prefs.settings.theme);
-        header(ui, &palette, "blinkr", self.hotkey.is_ok());
+        let shortcut = self.hotkey.active().map(|binding| hotkey::label(&binding));
+        header(ui, &palette, "blinkr", shortcut.as_deref());
         let mut action = self.draw_prompt(ui, &palette);
         self.draw_tabs(ui, &palette);
         self.draw_errors(ui);
         // Placed before the list, so the list gets only what is left.
-        let escape = if self.hotkey.is_ok() { "hide" } else { "quit" };
+        let escape = if shortcut.is_some() { "hide" } else { "quit" };
         let searching = !self.query.is_empty();
         let mut keys = vec![("ENTER", "run"), ("ESC", escape), ("CTRL+Q", "quit")];
         if !searching {
@@ -81,7 +85,11 @@ impl Launcher {
     }
 
     pub(super) fn draw_errors(&self, ui: &mut egui::Ui) {
-        let launcher_errors = [self.hotkey.as_ref().err(), self.launch_error.as_ref()];
+        let launcher_errors = [
+            self.hotkey.error(),
+            self.launch_error.as_ref(),
+            self.uninstaller.error.as_ref(),
+        ];
         let list_errors = [
             self.history.error.as_ref(),
             self.hidden.error.as_ref(),

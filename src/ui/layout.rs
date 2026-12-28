@@ -12,6 +12,7 @@ const GRIP: f32 = 28.0;
 
 impl Launcher {
     pub(super) fn edit_layout(&mut self) {
+        self.close_prompts();
         self.view = View::EditLayout(self.prefs.settings.layout);
     }
 

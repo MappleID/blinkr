@@ -4,7 +4,6 @@ use egui::{self, ViewportCommand};
 
 use super::{Launcher, SEARCH_ID, View, input, input::Keys, selection, view::Action};
 use crate::{
-    hotkey::Hotkey,
     types::{Layout, WindowWants},
     window::Frontend,
 };
@@ -13,9 +12,10 @@ impl Frontend for Launcher {
     // Still called while the window is hidden.
     fn logic(&mut self, ctx: &egui::Context) {
         self.icons.drain(ctx);
-        let pressed = self.hotkey.as_ref().is_ok_and(Hotkey::take_pressed);
-        if pressed {
-            if self.visible {
+        if self.hotkey.take_pressed() && !self.uninstaller.done {
+            if self.recorder.active {
+                self.record_current();
+            } else if self.visible {
                 self.hide(ctx);
             } else {
                 self.show(ctx);
@@ -66,7 +66,7 @@ impl Launcher {
         if std::mem::take(&mut self.hide_on_first_frame) {
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
         }
-        if !self.visible {
+        if !self.visible || self.uninstaller.done {
             // Nobody can see or use this frame, so nothing in it may act.
             self.show_window(ui);
             self.motion.begin_frame();
@@ -78,6 +78,10 @@ impl Launcher {
         let lost_focus = self.focus_watch.lost(ctx.input(|i| i.focused));
         if std::mem::take(&mut self.just_shown) {
             ctx.input_mut(input::discard_typing);
+        }
+        // Takes every key, so none of them does anything else.
+        if self.recorder.active {
+            self.capture_hotkey(&ctx);
         }
         let keys = ctx.input_mut(Keys::consume);
         let view = self.view;
@@ -132,11 +136,18 @@ impl Launcher {
         } else if keys.escape && menu_open {
             egui::Popup::close_all(&ctx);
             ctx.request_repaint();
-        } else if keys.quit || (keys.escape && view == View::Search && self.hotkey.is_err()) {
+        } else if keys.quit
+            || (keys.escape && view == View::Search && self.hotkey.active().is_none())
+        {
             self.prefs.save_if_changed();
             ctx.send_viewport_cmd(ViewportCommand::Close);
         } else if keys.escape && view == View::Search {
             self.hide(&ctx);
+        } else if keys.escape && self.uninstaller.confirming {
+            self.uninstaller.confirming = false;
+            ctx.request_repaint();
+        } else if action == Action::Uninstall {
+            self.uninstall(&ctx);
         } else if keys.escape || action == Action::CloseSettings {
             self.show_search();
             ctx.request_repaint();

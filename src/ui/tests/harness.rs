@@ -1,14 +1,19 @@
 //! A launcher run frame by frame, with widgets found by their labels.
 
-use std::{cell::RefCell, path::PathBuf, time::Duration};
-
-use egui::{
-    self, Event, Id, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, ViewportCommand,
-    ViewportId, pos2, vec2,
+use std::{
+    cell::{Cell, RefCell},
+    path::PathBuf,
+    time::Duration,
 };
 
+use egui::{self, Event, Id, Pos2, RawInput, Rect, ViewportCommand, ViewportId, pos2, vec2};
+use global_hotkey::hotkey::Code;
+
+mod input;
+
 use crate::{
-    types::{AppEntry, AppError, Settings},
+    hotkey::fake,
+    types::{AppEntry, Settings},
     ui::{
         Launcher, SEARCH_ID, SIZE, hidden_apps::HiddenApps, history::History,
         preferences::Preferences,
@@ -16,12 +21,28 @@ use crate::{
 };
 
 thread_local! {
+    static UNINSTALLS: Cell<usize> = const { Cell::new(0) };
     static LAUNCHED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Names of the apps the launcher asked to open on this test's thread.
 pub(super) fn launched() -> Vec<String> {
     LAUNCHED.with_borrow(Vec::clone)
+}
+
+/// How often the launcher asked to be uninstalled on this test's thread.
+pub(super) fn uninstalls() -> usize {
+    UNINSTALLS.get()
+}
+
+/// The settings page in a window tall enough to show the hotkey section.
+pub(super) fn settings() -> Harness {
+    let mut window = Harness::new();
+    window.height = 900.0;
+    window.launcher.open_settings();
+    window.frame(Vec::new());
+    window.frame(Vec::new());
+    window
 }
 
 pub(super) struct Harness {
@@ -49,13 +70,19 @@ impl Harness {
         });
         let mut launcher = Launcher::new(
             apps.into(),
-            Err(AppError::Hotkey("test".to_owned())),
+            // Refused, as if in use, so the window starts without a hotkey.
+            fake::hotkey(Default::default(), Some(Code::Space)).0,
             Preferences::in_memory(Settings::default()),
             history,
             HiddenApps::with(Vec::new(), |_| Ok(())),
         );
         launcher.launch = |app| {
             LAUNCHED.with_borrow_mut(|names| names.push(app.name.clone()));
+            Ok(())
+        };
+        // Never the real thing.
+        launcher.uninstaller.run = || {
+            UNINSTALLS.set(UNINSTALLS.get() + 1);
             Ok(())
         };
         let ctx = egui::Context::default();
@@ -126,24 +153,6 @@ impl Harness {
         commands
     }
 
-    pub(super) fn key(&mut self, key: Key) -> Vec<ViewportCommand> {
-        let event = |pressed| Event::Key {
-            key,
-            physical_key: None,
-            pressed,
-            repeat: false,
-            modifiers: Modifiers::NONE,
-        };
-        let mut commands = self.frame(vec![event(true)]);
-        commands.extend(self.frame(vec![event(false)]));
-        commands
-    }
-
-    /// What Alt+Space does to a shown window.
-    pub(super) fn hide(&mut self) {
-        self.launcher.hide(&self.ctx);
-    }
-
     pub(super) fn centre_of(&self, label: &str) -> Pos2 {
         self.widgets
             .iter()
@@ -154,33 +163,6 @@ impl Harness {
 
     pub(super) fn has(&self, label: &str) -> bool {
         self.widgets.iter().any(|(found, _)| found == label)
-    }
-
-    /// `"> box"` stands for the prompt sign, which is beside the text box.
-    pub(super) fn click(&mut self, label: &str) {
-        self.press(label, PointerButton::Primary);
-    }
-
-    pub(super) fn press(&mut self, label: &str, button: PointerButton) {
-        let wanted = if label == "> box" { ">" } else { label };
-        self.pointer(self.centre_of(wanted), button);
-    }
-
-    pub(super) fn click_at(&mut self, at: Pos2) {
-        self.pointer(at, PointerButton::Primary);
-    }
-
-    fn pointer(&mut self, pos: Pos2, button: PointerButton) {
-        let event = |pressed| Event::PointerButton {
-            pos,
-            button,
-            pressed,
-            modifiers: Modifiers::NONE,
-        };
-        self.frame(vec![Event::PointerMoved(pos)]);
-        self.frame(vec![event(true)]);
-        self.frame(vec![event(false)]);
-        self.frame(Vec::new());
     }
 
     /// Empty space below the three rows.

@@ -2,9 +2,15 @@
 
 use std::{os::windows::ffi::OsStrExt, path::Path, ptr};
 
-use windows_sys::Win32::UI::{
-    Shell::{SHFILEINFOW, SHGFI_LARGEICON, SHGFI_SYSICONINDEX, SHGetFileInfoW},
-    WindowsAndMessaging::{DestroyIcon, HICON},
+use windows_sys::Win32::{
+    System::Com::CoTaskMemFree,
+    UI::{
+        Shell::{
+            Common::ITEMIDLIST, SHFILEINFOW, SHGFI_LARGEICON, SHGFI_PIDL, SHGFI_SYSICONINDEX,
+            SHGetFileInfoW, SHParseDisplayName,
+        },
+        WindowsAndMessaging::{DestroyIcon, HICON},
+    },
 };
 
 use crate::types::AppError;
@@ -38,6 +44,44 @@ impl Drop for OwnedIcon {
     }
 }
 
+/// A shell item ID list that is freed when dropped.
+struct Pidl(*mut ITEMIDLIST);
+
+impl Pidl {
+    /// Parses a NUL-terminated shell name, such as one below `shell:AppsFolder`.
+    fn parse(name: &[u16]) -> Result<Self, AppError> {
+        if name.last() != Some(&0) {
+            return Err(AppError::Icon("the name is not terminated".to_owned()));
+        }
+        let mut list = ptr::null_mut();
+        // SAFETY: `name` ends in a NUL, `list` is writable, and the bind context
+        // and attribute output are optional.
+        let status = unsafe {
+            SHParseDisplayName(
+                name.as_ptr(),
+                ptr::null_mut(),
+                &mut list,
+                0,
+                ptr::null_mut(),
+            )
+        };
+        if status < 0 || list.is_null() {
+            return Err(AppError::Icon(format!(
+                "the shell does not know it: {status:#010x}"
+            )));
+        }
+        Ok(Self(list))
+    }
+}
+
+impl Drop for Pidl {
+    fn drop(&mut self) {
+        // SAFETY: the list was allocated by the shell for `self` and is freed
+        // only here.
+        unsafe { CoTaskMemFree(self.0.cast()) }
+    }
+}
+
 /// The large icon of `path`. COM must be initialised on the calling thread.
 ///
 /// The icon is taken from the system image list by index, because asking
@@ -48,16 +92,24 @@ pub(super) fn icon_handle(path: &Path) -> Result<OwnedIcon, AppError> {
         return Err(AppError::Icon("the path contains a NUL".to_owned()));
     }
     wide.push(0);
+    // Shell names such as Store apps are not files, so they go in as ID lists.
+    let is_shell_name = path.to_str().is_some_and(|path| path.starts_with("shell:"));
+    let item = is_shell_name.then(|| Pidl::parse(&wide)).transpose()?;
+    let (target, form) = match &item {
+        Some(item) => (item.0.cast_const().cast(), SHGFI_PIDL),
+        None => (wide.as_ptr(), 0),
+    };
     let mut info = SHFILEINFOW::default();
-    // SAFETY: `wide` is NUL-terminated, and `info` is a writable SHFILEINFOW
+    // SAFETY: `target` is either a NUL-terminated path or, with SHGFI_PIDL, a
+    // live ID list, and both outlive the call. `info` is a writable SHFILEINFOW
     // whose exact size is passed.
     let images = unsafe {
         SHGetFileInfoW(
-            wide.as_ptr(),
+            target,
             0,
             ptr::from_mut(&mut info),
             size_of::<SHFILEINFOW>() as u32,
-            SHGFI_SYSICONINDEX | SHGFI_LARGEICON,
+            SHGFI_SYSICONINDEX | SHGFI_LARGEICON | form,
         )
     };
     if images == 0 {
