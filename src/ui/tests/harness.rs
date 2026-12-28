@@ -2,7 +2,7 @@
 
 use std::{cell::RefCell, path::PathBuf, time::Duration};
 
-use eframe::egui::{
+use egui::{
     self, Event, Id, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, ViewportCommand,
     ViewportId, pos2, vec2,
 };
@@ -29,6 +29,7 @@ pub(super) struct Harness {
     ctx: egui::Context,
     time: f64,
     pub(super) height: f32,
+    pub(super) focused: bool,
     /// When the last frame asked to be drawn again.
     pub(super) repaint_delay: Duration,
     /// Labels and rectangles of the last frame's widgets.
@@ -64,6 +65,7 @@ impl Harness {
             ctx,
             time: 0.0,
             height: SIZE[1],
+            focused: true,
             repaint_delay: Duration::MAX,
             widgets: Vec::new(),
         };
@@ -79,7 +81,7 @@ impl Harness {
         let input = RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(SIZE[0], self.height))),
             time: Some(self.time),
-            focused: true,
+            focused: self.focused,
             events,
             ..RawInput::default()
         };
@@ -113,7 +115,10 @@ impl Harness {
             .filter(|command| {
                 matches!(
                     command,
-                    ViewportCommand::Close | ViewportCommand::Visible(_)
+                    ViewportCommand::Close
+                        | ViewportCommand::Visible(_)
+                        | ViewportCommand::StartDrag
+                        | ViewportCommand::BeginResize(_)
                 )
             })
             .collect();
@@ -134,6 +139,19 @@ impl Harness {
         commands
     }
 
+    /// What Alt+Space does to a shown window.
+    pub(super) fn hide(&mut self) {
+        self.launcher.hide(&self.ctx);
+    }
+
+    pub(super) fn centre_of(&self, label: &str) -> Pos2 {
+        self.widgets
+            .iter()
+            .find(|(found, _)| found == label)
+            .map(|(_, rect)| rect.center())
+            .unwrap_or_else(|| panic!("no {label} in {:?}", self.widgets))
+    }
+
     pub(super) fn has(&self, label: &str) -> bool {
         self.widgets.iter().any(|(found, _)| found == label)
     }
@@ -145,11 +163,7 @@ impl Harness {
 
     pub(super) fn press(&mut self, label: &str, button: PointerButton) {
         let wanted = if label == "> box" { ">" } else { label };
-        let found = self.widgets.iter().find(|(found, _)| found == wanted);
-        let at = found
-            .map(|(_, rect)| rect.center())
-            .unwrap_or_else(|| panic!("no {label} in {:?}", self.widgets));
-        self.pointer(at, button);
+        self.pointer(self.centre_of(wanted), button);
     }
 
     pub(super) fn click_at(&mut self, at: Pos2) {

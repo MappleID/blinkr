@@ -1,13 +1,17 @@
 //! The per-frame loop: hotkey, keys, focus and what the drawing asked for.
 
-use eframe::egui::{self, ViewportCommand};
+use egui::{self, ViewportCommand};
 
 use super::{Launcher, SEARCH_ID, View, input, input::Keys, selection, view::Action};
-use crate::hotkey::Hotkey;
+use crate::{
+    hotkey::Hotkey,
+    types::{Layout, WindowWants},
+    window::Frontend,
+};
 
-impl eframe::App for Launcher {
+impl Frontend for Launcher {
     // Still called while the window is hidden.
-    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context) {
         self.icons.drain(ctx);
         let pressed = self.hotkey.as_ref().is_ok_and(Hotkey::take_pressed);
         if pressed {
@@ -19,8 +23,24 @@ impl eframe::App for Launcher {
         }
     }
 
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui) {
         self.frame(ui);
+    }
+
+    fn wants(&self) -> WindowWants {
+        let (layout, editing) = match self.view {
+            View::EditLayout(draft) => (draft, true),
+            View::Search | View::Settings => (self.prefs.settings.layout, false),
+        };
+        WindowWants {
+            layout,
+            editing,
+            blur: self.prefs.settings.motion_blur && self.motion.scrolling(),
+        }
+    }
+
+    fn moved(&mut self, layout: Layout) {
+        self.move_layout(layout);
     }
 
     fn on_exit(&mut self) {
@@ -42,13 +62,14 @@ impl Launcher {
     /// One painted frame.
     pub(super) fn frame(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        // Sent from a painted frame: eframe applies it after showing the window.
+        // Sent from a painted frame: the window then never appears.
         if std::mem::take(&mut self.hide_on_first_frame) {
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
         }
         if !self.visible {
             // Nobody can see or use this frame, so nothing in it may act.
             self.show_window(ui);
+            self.motion.begin_frame();
             return;
         }
 
@@ -70,7 +91,12 @@ impl Launcher {
             self.toggle_list_mode();
         }
 
+        self.motion.begin_frame();
         let action = self.show_window(ui);
+        if self.motion.scrolling() {
+            // A still frame must follow, or the blend would stay on screen.
+            ctx.request_repaint();
+        }
 
         if view == View::Search {
             // Tab and arrows must not walk focus onto the buttons while the
@@ -98,8 +124,12 @@ impl Launcher {
             ctx.request_repaint();
         }
 
+        // While editing, only Done, Cancel, Reset, Escape and quit act; losing
+        // focus must not hide the window.
+        if matches!(view, View::EditLayout(_)) {
+            self.finish_layout(&ctx, &keys, action);
         // Escape closes an open menu before it can hide or quit.
-        if keys.escape && menu_open {
+        } else if keys.escape && menu_open {
             egui::Popup::close_all(&ctx);
             ctx.request_repaint();
         } else if keys.quit || (keys.escape && view == View::Search && self.hotkey.is_err()) {
@@ -109,6 +139,9 @@ impl Launcher {
             self.hide(&ctx);
         } else if keys.escape || action == Action::CloseSettings {
             self.show_search();
+            ctx.request_repaint();
+        } else if action == Action::EditLayout {
+            self.edit_layout();
             ctx.request_repaint();
         } else if action == Action::OpenSettings {
             self.open_settings();

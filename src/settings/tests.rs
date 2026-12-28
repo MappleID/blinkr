@@ -1,4 +1,8 @@
 use super::*;
+use crate::types::{
+    FontChoice, Layout, ListMode, MAX_FONT_SIZE, MAX_HEIGHT, MAX_WIDTH, MIN_FONT_SIZE, MIN_HEIGHT,
+    MIN_WIDTH, Position, Theme,
+};
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = env::temp_dir().join(format!("launcher-settings-{name}-{}", process::id()));
@@ -112,4 +116,53 @@ fn list_mode_and_extras_round_trip_and_fall_back() {
     assert!(!bad.hide_windows_tools);
     assert_eq!(bad.list_mode, ListMode::All);
     assert!(!bad.show_extras);
+}
+
+#[test]
+fn layout_and_motion_blur_round_trip() {
+    let dir = temp_dir("layout");
+    let path = dir.join(FILE_NAME);
+    for position in [None, Some(Position { x: -1920, y: 40 })] {
+        let settings = Settings {
+            layout: Layout {
+                width: 720,
+                height: 500,
+                position,
+            },
+            motion_blur: true,
+            ..Settings::default()
+        };
+        save_to(&path, &settings).unwrap();
+        assert_eq!(load_from(&path).unwrap(), settings);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn old_files_and_bad_layout_lines_fall_back() {
+    let old = parse("font=segoe_ui\nfont_size=16\n");
+    assert_eq!(old.layout, Layout::default());
+    assert!(!old.motion_blur);
+    let bad = parse("width=wide\nheight=\nposition=12\nmotion_blur=yes");
+    assert_eq!(bad.layout, Layout::default());
+    assert!(!bad.motion_blur);
+    for absurd in ["-32000,-32000", "0,2000000000", "a,1", "1,99999999999"] {
+        let parsed = parse(&format!("position={absurd}"));
+        assert_eq!(parsed.layout.position, None, "{absurd}");
+    }
+}
+
+#[test]
+fn layout_size_is_clamped() {
+    let small = parse("width=-5\nheight=1").layout;
+    assert_eq!((small.width, small.height), (MIN_WIDTH, MIN_HEIGHT));
+    let large = parse("width=99999\nheight=99999").layout;
+    assert_eq!((large.width, large.height), (MAX_WIDTH, MAX_HEIGHT));
+    let clamped = clamp_layout(Layout {
+        width: 0,
+        height: u16::MAX,
+        position: Some(Position { x: i32::MIN, y: 0 }),
+    });
+    assert_eq!((clamped.width, clamped.height), (MIN_WIDTH, MAX_HEIGHT));
+    assert_eq!(clamped.position, None);
 }

@@ -63,6 +63,54 @@ pub struct Settings {
     pub show_extras: bool,
     /// Leave built-in Windows utilities out of All Apps.
     pub hide_windows_tools: bool,
+    pub layout: Layout,
+    /// Blend a little of the previous frame in while the list scrolls.
+    pub motion_blur: bool,
+}
+
+/// The window's size and where it opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Layout {
+    /// Inner size in points, within `MIN_WIDTH..=MAX_WIDTH`.
+    pub width: u16,
+    /// Inner size in points, within `MIN_HEIGHT..=MAX_HEIGHT`.
+    pub height: u16,
+    /// `None` centres the window on the primary monitor.
+    pub position: Option<Position>,
+}
+
+/// The window's top left corner in physical pixels of the virtual desktop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Position {
+    pub x: i32,
+    pub y: i32,
+}
+
+/// What the app asks of its window, read after every pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct WindowWants {
+    pub layout: Layout,
+    /// The user is dragging the window around to set `layout`.
+    pub editing: bool,
+    /// Blend this frame with the previous one.
+    pub blur: bool,
+}
+
+pub const MIN_WIDTH: u16 = 480;
+pub const MAX_WIDTH: u16 = 1200;
+pub const DEFAULT_WIDTH: u16 = 600;
+pub const MIN_HEIGHT: u16 = 320;
+pub const MAX_HEIGHT: u16 = 900;
+pub const DEFAULT_HEIGHT: u16 = 400;
+
+impl Default for Layout {
+    fn default() -> Self {
+        Self {
+            width: DEFAULT_WIDTH,
+            height: DEFAULT_HEIGHT,
+            position: None,
+        }
+    }
 }
 
 pub const MIN_FONT_SIZE: u8 = 12;
@@ -78,6 +126,8 @@ impl Default for Settings {
             list_mode: ListMode::default(),
             show_extras: false,
             hide_windows_tools: false,
+            layout: Layout::default(),
+            motion_blur: false,
         }
     }
 }

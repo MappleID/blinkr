@@ -1,6 +1,6 @@
 //! Reads launcher keys and removes them before the text box sees them.
 
-use eframe::egui::{Event, InputState, Key, Modifiers};
+use egui::{Event, InputState, Key, Modifiers};
 
 #[derive(Default)]
 pub(super) struct Keys {

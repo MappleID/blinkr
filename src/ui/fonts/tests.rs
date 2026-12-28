@@ -1,4 +1,4 @@
-use eframe::egui::{Context, RawInput};
+use egui::{Context, RawInput};
 
 use super::*;
 
@@ -102,7 +102,7 @@ fn accepted_damaged_fonts_do_not_panic_egui() {
         if !is_font(bytes) {
             continue;
         }
-        let ctx = eframe::egui::Context::default();
+        let ctx = egui::Context::default();
         ctx.set_fonts(definitions(FontChoice::SegoeUi, Some(bytes.to_vec())));
         let mut output = ctx.run_ui(Default::default(), |ui| {
             ui.label("Launcher 123");

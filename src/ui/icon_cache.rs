@@ -7,7 +7,7 @@ use std::{
     sync::mpsc::{Receiver, TryRecvError},
 };
 
-use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
+use egui::{self, ColorImage, TextureHandle, TextureOptions};
 
 use crate::{
     icons::{self, Loaded},

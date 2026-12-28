@@ -2,7 +2,7 @@
 
 use std::{env, fs, io, path::PathBuf, sync::Arc};
 
-use eframe::egui::{FontData, FontDefinitions, FontFamily, FontId, FontTweak, Style, TextStyle};
+use egui::{FontData, FontDefinitions, FontFamily, FontId, FontTweak, Style, TextStyle};
 
 use crate::types::{AppError, FontChoice};
 

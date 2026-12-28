@@ -5,10 +5,10 @@ mod stepper;
 mod switch;
 
 pub(super) use chip::{button, chip};
-pub(super) use stepper::stepper;
+pub(super) use stepper::{size_stepper, stepper};
 pub(super) use switch::switch;
 
-use eframe::egui::{
+use egui::{
     self, Align2, Color32, CornerRadius, Painter, Rect, Response, Sense, Stroke, StrokeKind,
     TextStyle, Vec2, WidgetInfo, pos2, vec2,
 };

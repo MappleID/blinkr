@@ -1,7 +1,5 @@
 //! The settings being edited, the startup option and their errors.
 
-use eframe::egui;
-
 use super::{fonts, theme};
 use crate::{
     autostart, settings,

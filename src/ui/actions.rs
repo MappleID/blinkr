@@ -1,6 +1,6 @@
 //! Launching the selected app and taking keyboard focus.
 
-use eframe::egui::{self, ViewportCommand};
+use egui::{self, ViewportCommand};
 
 use super::{FOCUS_ATTEMPTS, Launcher};
 

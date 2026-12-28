@@ -1,6 +1,6 @@
 //! An on/off toggle switch with its label.
 
-use eframe::egui::{
+use egui::{
     self, Align2, CornerRadius, Rect, Response, Role, Sense, Stroke, StrokeKind, TextStyle,
     WidgetInfo, pos2, vec2,
 };

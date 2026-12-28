@@ -4,7 +4,7 @@ mod palettes;
 #[cfg(test)]
 mod tests;
 
-use eframe::egui::{
+use egui::{
     self, Color32, CornerRadius, Mesh, Painter, Rect, Shadow, Shape, Stroke, Visuals,
     style::WidgetVisuals,
 };

@@ -1,6 +1,6 @@
 //! A number set with minus and plus keys, with a segmented level meter.
 
-use eframe::egui::{self, CornerRadius, Sense, vec2};
+use egui::{self, CornerRadius, Sense, vec2};
 
 use super::button;
 use crate::ui::theme::Palette;
@@ -26,6 +26,29 @@ pub(in crate::ui) fn stepper(
             *value = step(*value, true, min, max);
         }
         meter(ui, palette, *value, min, max);
+    });
+}
+
+/// Moves a window dimension by `by` within `min..=max`.
+pub(in crate::ui) fn size_stepper(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    name: &str,
+    value: &mut u16,
+    (min, max): (u16, u16),
+    by: u16,
+) {
+    ui.horizontal_wrapped(|ui| {
+        ui.label(name);
+        let lower = ui.add_enabled_ui(*value > min, |ui| button(ui, palette, "-"));
+        if lower.inner.clicked() {
+            *value = value.saturating_sub(by).clamp(min, max);
+        }
+        ui.label(format!("{value} pt"));
+        let raise = ui.add_enabled_ui(*value < max, |ui| button(ui, palette, "+"));
+        if raise.inner.clicked() {
+            *value = value.saturating_add(by).clamp(min, max);
+        }
     });
 }
 

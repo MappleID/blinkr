@@ -1,6 +1,6 @@
 //! The colours of each theme.
 
-use eframe::egui::Color32;
+use egui::Color32;
 
 use super::Palette;
 use crate::types::Theme;

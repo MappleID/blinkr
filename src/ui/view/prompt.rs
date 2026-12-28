@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use eframe::egui::{
+use egui::{
     self, Align, Frame, Id, Layout, Margin, Rect, RichText, Stroke, TextEdit, TextStyle,
     text::CCursor, text_edit::TextEditOutput, vec2,
 };

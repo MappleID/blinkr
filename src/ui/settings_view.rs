@@ -1,6 +1,6 @@
 //! Draws the settings page.
 
-use eframe::egui::{self, Align, Layout, RichText, TextStyle};
+use egui::{self, Align, Layout, RichText, TextStyle};
 
 use super::{
     Launcher,
@@ -10,7 +10,13 @@ use super::{
     view::{self, Action},
     widgets,
 };
-use crate::types::{MAX_FONT_SIZE, MIN_FONT_SIZE, Theme};
+use crate::types::{
+    MAX_FONT_SIZE, MAX_HEIGHT, MAX_WIDTH, MIN_FONT_SIZE, MIN_HEIGHT, MIN_WIDTH, Theme,
+};
+
+/// How far one press moves the window's width and height, in points.
+const WIDTH_STEP: u16 = 40;
+const HEIGHT_STEP: u16 = 20;
 
 impl Launcher {
     pub(super) fn draw_settings(&mut self, ui: &mut egui::Ui) -> Action {
@@ -38,6 +44,9 @@ impl Launcher {
             .show(ui, |ui| {
                 self.draw_errors(ui);
                 self.draw_options(ui, &palette);
+                if self.draw_window_options(ui, &palette) {
+                    action = Action::EditLayout;
+                }
             });
         action
     }
@@ -96,6 +105,22 @@ impl Launcher {
 }
 
 impl Launcher {
+    /// The window's size, place and effects. True to start editing the layout.
+    fn draw_window_options(&mut self, ui: &mut egui::Ui, palette: &Palette) -> bool {
+        let settings = &mut self.prefs.settings;
+        widgets::section(ui, palette, "WINDOW");
+        let width = &mut settings.layout.width;
+        let range = (MIN_WIDTH, MAX_WIDTH);
+        widgets::size_stepper(ui, palette, "Width ", width, range, WIDTH_STEP);
+        let height = &mut settings.layout.height;
+        let range = (MIN_HEIGHT, MAX_HEIGHT);
+        widgets::size_stepper(ui, palette, "Height", height, range, HEIGHT_STEP);
+        let edit = widgets::button(ui, palette, "Edit layout").clicked();
+        let blur = &mut settings.motion_blur;
+        widgets::switch(ui, palette, blur, "Motion blur: softer, smoother scrolling");
+        edit
+    }
+
     /// How many apps are hidden, with a way back. True if they were restored.
     fn draw_hidden(&mut self, ui: &mut egui::Ui, palette: &Palette) -> bool {
         let count = self.hidden.paths.len();

@@ -9,8 +9,10 @@ mod hidden_apps;
 mod history;
 mod icon_cache;
 mod input;
+mod layout;
 mod list;
 mod listing;
+mod motion;
 mod preferences;
 mod selection;
 mod settings_view;
@@ -18,25 +20,25 @@ mod settings_view;
 mod tests;
 mod theme;
 mod view;
+mod visibility;
 mod widgets;
-
-use eframe::egui::{self, ViewportCommand};
 
 use crate::{
     autostart,
     focus::FocusWatch,
     hotkey::Hotkey,
     launcher,
-    types::{AppEntry, AppError},
+    types::{AppEntry, AppError, Layout},
+    window::{self, WindowSpec},
 };
 use caret::Blink;
 use hidden_apps::HiddenApps;
 use history::History;
 use icon_cache::IconCache;
+use motion::Motion;
 use preferences::Preferences;
 
 const TITLE: &str = "Blinkr";
-const ICON: &[u8] = include_bytes!("../assets/blinkr.png");
 const SIZE: [f32; 2] = [600.0, 400.0];
 const MAX_RESULTS: usize = 8;
 /// Name of the search box, the only widget that takes keyboard focus.
@@ -46,41 +48,26 @@ const FOCUS_ATTEMPTS: u8 = 3;
 
 /// Opens the launcher window and blocks until the user quits.
 pub fn run(apps: Vec<AppEntry>) -> Result<(), AppError> {
-    let icon = eframe::icon_data::from_png_bytes(ICON)
-        .map_err(|error| AppError::Ui(format!("bad window icon: {error}")))?;
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title(TITLE)
-            .with_icon(icon)
-            .with_inner_size(SIZE)
-            .with_decorations(false)
-            .with_resizable(false)
-            .with_always_on_top()
-            .with_taskbar(false),
-        centered: true,
-        ..Default::default()
+    let spec = WindowSpec {
+        title: TITLE,
+        size: SIZE,
     };
-    eframe::run_native(
-        TITLE,
-        options,
-        Box::new(|cc| {
-            let mut launcher = Launcher::new(
-                apps,
-                Hotkey::register(&cc.egui_ctx),
-                Preferences::load(),
-                History::load(),
-                HiddenApps::load(),
-            );
-            let order = list::load_order(&launcher.apps, &launcher.history.paths);
-            launcher.icons.start(&cc.egui_ctx, order);
-            if autostart::launched_at_startup() {
-                launcher.start_hidden();
-            }
-            launcher.prefs.apply(&cc.egui_ctx);
-            Ok(Box::new(launcher))
-        }),
-    )
-    .map_err(|error| AppError::Ui(error.to_string()))
+    window::run(spec, |ctx| {
+        let mut launcher = Launcher::new(
+            apps,
+            Hotkey::register(ctx),
+            Preferences::load(),
+            History::load(),
+            HiddenApps::load(),
+        );
+        let order = list::load_order(&launcher.apps, &launcher.history.paths);
+        launcher.icons.start(ctx, order);
+        if autostart::launched_at_startup() {
+            launcher.start_hidden();
+        }
+        launcher.prefs.apply(ctx);
+        launcher
+    })
 }
 
 /// Which page the window is showing.
@@ -88,6 +75,8 @@ pub fn run(apps: Vec<AppEntry>) -> Result<(), AppError> {
 enum View {
     Search,
     Settings,
+    /// Dragging the window about; holds the layout not yet confirmed.
+    EditLayout(Layout),
 }
 
 struct Launcher {
@@ -113,13 +102,14 @@ struct Launcher {
     scroll_to_top: bool,
     launch_error: Option<AppError>,
     visible: bool,
-    /// eframe shows the window after the first painted frame whatever the
-    /// builder says, so a hidden start has to hide it from that frame.
+    /// The window is shown after the first painted frame unless that frame
+    /// hides it, which is how a hidden start works.
     hide_on_first_frame: bool,
     just_shown: bool,
     focus_attempts: u8,
     /// Hides the window when the user clicks off it.
     focus_watch: FocusWatch,
+    motion: Motion,
 }
 
 impl Launcher {
@@ -152,59 +142,9 @@ impl Launcher {
             just_shown: false,
             focus_attempts: 0,
             focus_watch: FocusWatch::default(),
+            motion: Motion::default(),
         };
         launcher.reset();
         launcher
-    }
-
-    /// Fresh state for a window that is (about to be) on screen.
-    fn reset(&mut self) {
-        self.show_search();
-        self.query.clear();
-        self.select_first();
-        self.launch_error = None;
-        self.visible = true;
-        self.hide_on_first_frame = false;
-        self.just_shown = true;
-        self.focus_attempts = FOCUS_ATTEMPTS;
-        self.focus_watch.reset();
-        self.refresh();
-    }
-
-    /// Waits for Alt+Space before appearing. Stays visible without a hotkey,
-    /// since nothing could bring the window back.
-    fn start_hidden(&mut self) {
-        if self.hotkey.is_ok() {
-            self.visible = false;
-            self.hide_on_first_frame = true;
-        }
-    }
-
-    fn show(&mut self, ctx: &egui::Context) {
-        self.reset();
-        // A menu left open when the window hid must not come back with it.
-        egui::Popup::close_all(ctx);
-        ctx.send_viewport_cmd(ViewportCommand::Visible(true));
-        ctx.send_viewport_cmd(ViewportCommand::Focus);
-        ctx.request_repaint();
-    }
-
-    fn hide(&mut self, ctx: &egui::Context) {
-        self.prefs.save_if_changed();
-        if self.hotkey.is_ok() {
-            self.visible = false;
-            ctx.send_viewport_cmd(ViewportCommand::Visible(false));
-        }
-    }
-
-    /// Returns to the search page, ready for typing.
-    fn show_search(&mut self) {
-        self.view = View::Search;
-        self.focus_box = true;
-    }
-
-    fn open_settings(&mut self) {
-        self.prefs.refresh_autostart();
-        self.view = View::Settings;
     }
 }

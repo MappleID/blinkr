@@ -1,6 +1,6 @@
 //! The ALL APPS / RECENTS keys under the prompt.
 
-use eframe::egui::{self, Role, Sense, TextStyle, WidgetInfo, vec2};
+use egui::{self, Role, Sense, TextStyle, WidgetInfo, vec2};
 
 use crate::{
     types::ListMode,

@@ -1,6 +1,6 @@
 //! Push buttons and selectable chips.
 
-use eframe::egui::{
+use egui::{
     self, Color32, CornerRadius, Mesh, Painter, Rect, Response, Role, Sense, Shape, Stroke,
     StrokeKind, TextStyle, WidgetInfo, pos2, vec2,
 };

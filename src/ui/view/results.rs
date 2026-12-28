@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use eframe::egui::{self, Rect, RichText, ScrollArea, TextStyle, pos2, vec2};
+use egui::{self, Rect, RichText, ScrollArea, TextStyle, pos2, vec2};
 
 use super::row::{Row, result_row};
 
@@ -16,6 +16,8 @@ const ROW_GAP: f32 = 2.0;
 impl Launcher {
     /// Lays out only the rows in view. Returns true if one was clicked.
     pub(super) fn draw_results(&mut self, ui: &mut egui::Ui, palette: &Palette) -> bool {
+        // Taken even for an empty list, so it cannot mask a later scroll.
+        let jumped = std::mem::take(&mut self.scroll_to_top);
         if self.results.is_empty() {
             ui.label(RichText::new(self.empty_message()).color(palette.dim));
             return false;
@@ -23,11 +25,17 @@ impl Launcher {
         ui.spacing_mut().item_spacing.y = ROW_GAP;
         let height = ui.text_style_height(&TextStyle::Body) + 8.0;
         let mut area = ScrollArea::vertical().auto_shrink(false);
-        if std::mem::take(&mut self.scroll_to_top) {
+        if jumped {
             area = area.vertical_scroll_offset(0.0);
         }
         let rows = self.results.len();
+        let top = ui.cursor().top();
         area.show_rows(ui, height, rows, |ui, range| {
+            // Where this frame paints the list, which the area's stored
+            // offset may already be ahead of.
+            let skipped = range.start as f32 * (height + ROW_GAP);
+            self.motion
+                .drawn_at(top - ui.cursor().top() + skipped, jumped);
             self.draw_rows(ui, palette, range, height)
         })
         .inner

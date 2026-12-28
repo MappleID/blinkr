@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="400" viewBox="0 0 820 400" font-family="system-ui,-apple-system,Segoe UI,sans-serif" role="img" aria-label="Blinkr v1.1 compared with v1.2; lower is better">
+<rect x="0.5" y="0.5" width="819" height="399" rx="10" fill="#fcfcfb" stroke="#e1e0d9"/>
+<text x="24" y="34" font-size="18" font-weight="600" fill="#0b0b0b">Blinkr v1.1 vs v1.2</text>
+<text x="24" y="56" font-size="13" fill="#52514e">Lower is better. Each panel has its own scale.</text>
+<rect x="640" y="24" width="12" height="12" rx="3" fill="#a3a29c"/><text x="658" y="35" font-size="13" fill="#0b0b0b">v1.1</text>
+<rect x="716" y="24" width="12" height="12" rx="3" fill="#2a78d6"/><text x="734" y="35" font-size="13" fill="#0b0b0b">v1.2</text>
+<text x="24" y="98" font-size="13" font-weight="600" fill="#0b0b0b">GPU use by Blinkr, scrolling</text>
+<text x="24" y="124" font-size="12" fill="#52514e">v1.1</text>
+<rect x="58" y="110" width="1" height="20" fill="#e1e0d9"/>
+<path d="M59,112h256.0q4,0 4,4v8q0,4 -4,4h-256.0z" fill="#a3a29c"/>
+<text x="327.0" y="124" font-size="12" fill="#0b0b0b">30%</text>
+<text x="24" y="150" font-size="12" fill="#52514e">v1.2</text>
+<rect x="58" y="136" width="1" height="20" fill="#e1e0d9"/>
+
+<text x="67.0" y="150" font-size="12" fill="#0b0b0b">0%</text>
+<text x="420" y="98" font-size="13" font-weight="600" fill="#0b0b0b">Graphics card power, scrolling</text>
+<text x="420" y="124" font-size="12" fill="#52514e">v1.1</text>
+<rect x="454" y="110" width="1" height="20" fill="#e1e0d9"/>
+<path d="M455,112h256.0q4,0 4,4v8q0,4 -4,4h-256.0z" fill="#a3a29c"/>
+<text x="723.0" y="124" font-size="12" fill="#0b0b0b">86 W</text>
+<text x="420" y="150" font-size="12" fill="#52514e">v1.2</text>
+<rect x="454" y="136" width="1" height="20" fill="#e1e0d9"/>
+<path d="M455,138h68.6q4,0 4,4v8q0,4 -4,4h-68.6z" fill="#2a78d6"/>
+<text x="535.6" y="150" font-size="12" fill="#0b0b0b">24 W</text>
+<text x="24" y="202" font-size="13" font-weight="600" fill="#0b0b0b">Private RAM, idle</text>
+<text x="24" y="228" font-size="12" fill="#52514e">v1.1</text>
+<rect x="58" y="214" width="1" height="20" fill="#e1e0d9"/>
+<path d="M59,216h256.0q4,0 4,4v8q0,4 -4,4h-256.0z" fill="#a3a29c"/>
+<text x="327.0" y="228" font-size="12" fill="#0b0b0b">115 MB</text>
+<text x="24" y="254" font-size="12" fill="#52514e">v1.2</text>
+<rect x="58" y="240" width="1" height="20" fill="#e1e0d9"/>
+<path d="M59,242h14.1q4,0 4,4v8q0,4 -4,4h-14.1z" fill="#2a78d6"/>
+<text x="85.1" y="254" font-size="12" fill="#0b0b0b">8 MB</text>
+<text x="420" y="202" font-size="13" font-weight="600" fill="#0b0b0b">Video memory</text>
+<text x="420" y="228" font-size="12" fill="#52514e">v1.1</text>
+<rect x="454" y="214" width="1" height="20" fill="#e1e0d9"/>
+<path d="M455,216h256.0q4,0 4,4v8q0,4 -4,4h-256.0z" fill="#a3a29c"/>
+<text x="723.0" y="228" font-size="12" fill="#0b0b0b">227 MB</text>
+<text x="420" y="254" font-size="12" fill="#52514e">v1.2</text>
+<rect x="454" y="240" width="1" height="20" fill="#e1e0d9"/>
+
+<text x="463.0" y="254" font-size="12" fill="#0b0b0b">0 MB</text>
+<text x="24" y="306" font-size="13" font-weight="600" fill="#0b0b0b">CPU, scrolling (% of one core)</text>
+<text x="24" y="332" font-size="12" fill="#52514e">v1.1</text>
+<rect x="58" y="318" width="1" height="20" fill="#e1e0d9"/>
+<path d="M59,320h256.0q4,0 4,4v8q0,4 -4,4h-256.0z" fill="#a3a29c"/>
+<text x="327.0" y="332" font-size="12" fill="#0b0b0b">137%</text>
+<text x="24" y="358" font-size="12" fill="#52514e">v1.2</text>
+<rect x="58" y="344" width="1" height="20" fill="#e1e0d9"/>
+<path d="M59,346h52.9q4,0 4,4v8q0,4 -4,4h-52.9z" fill="#2a78d6"/>
+<text x="123.9" y="358" font-size="12" fill="#0b0b0b">30%</text>
+<text x="420" y="306" font-size="13" font-weight="600" fill="#0b0b0b">Program size</text>
+<text x="420" y="332" font-size="12" fill="#52514e">v1.1</text>
+<rect x="454" y="318" width="1" height="20" fill="#e1e0d9"/>
+<path d="M455,320h256.0q4,0 4,4v8q0,4 -4,4h-256.0z" fill="#a3a29c"/>
+<text x="723.0" y="332" font-size="12" fill="#0b0b0b">15.3 MB</text>
+<text x="420" y="358" font-size="12" fill="#52514e">v1.2</text>
+<rect x="454" y="344" width="1" height="20" fill="#e1e0d9"/>
+<path d="M455,346h121.8q4,0 4,4v8q0,4 -4,4h-121.8z" fill="#2a78d6"/>
+<text x="588.8" y="358" font-size="12" fill="#0b0b0b">7.4 MB</text>
+</svg>

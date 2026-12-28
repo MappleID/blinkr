@@ -1,4 +1,4 @@
-use eframe::egui::{Pos2, Rgba};
+use egui::{Pos2, Rgba};
 
 use super::*;
 

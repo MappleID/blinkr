@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use eframe::egui::{
+use egui::{
     self, Color32, CornerRadius, Id, Rect, Response, Role, Sense, Stroke, StrokeKind, TextStyle,
     TextureHandle, WidgetInfo, pos2,
     text::{LayoutJob, TextWrapping},

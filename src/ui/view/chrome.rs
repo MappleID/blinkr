@@ -1,6 +1,6 @@
 //! The terminal-style title line and the footer of key hints.
 
-use eframe::egui::{self, Align, Frame, Layout, RichText, Stroke, TextStyle};
+use egui::{self, Align, Frame, Layout, RichText, Stroke, TextStyle};
 
 use crate::ui::{MAX_RESULTS, theme::Palette, widgets};
 

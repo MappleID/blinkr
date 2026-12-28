@@ -2,10 +2,11 @@
 //! and nothing is written to disk.
 
 mod harness;
+mod window;
 
 use std::{path::PathBuf, time::Duration};
 
-use eframe::egui::{Event, Key, PointerButton};
+use egui::{Event, Key, PointerButton};
 
 use super::View;
 use crate::types::ListMode;

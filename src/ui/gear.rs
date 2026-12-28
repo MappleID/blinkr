@@ -3,9 +3,7 @@
 
 use std::f32::consts::TAU;
 
-use eframe::egui::{
-    self, Role, Sense, Shape, Stroke, TextStyle, Vec2, WidgetInfo, emath::Rot2, vec2,
-};
+use egui::{self, Role, Sense, Shape, Stroke, TextStyle, Vec2, WidgetInfo, emath::Rot2, vec2};
 
 use super::{theme::Palette, widgets};
 

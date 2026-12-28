@@ -7,12 +7,14 @@ mod hidden;
 mod hotkey;
 mod icons;
 mod launcher;
+mod raster;
 mod recents;
 mod scanner;
 mod search;
 mod settings;
 mod types;
 mod ui;
+mod window;
 
 fn main() -> Result<(), types::AppError> {
     ui::run(scanner::scan()?)

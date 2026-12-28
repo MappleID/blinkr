@@ -6,7 +6,7 @@ mod results;
 mod row;
 mod tabs;
 
-use eframe::egui::{self, CornerRadius, Frame, Margin, Stroke, StrokeKind};
+use egui::{self, CornerRadius, Frame, Margin, Stroke, StrokeKind};
 
 use super::{Launcher, View, theme};
 
@@ -20,6 +20,11 @@ pub(super) enum Action {
     Launch,
     OpenSettings,
     CloseSettings,
+    EditLayout,
+    /// Keep the edited layout.
+    KeepLayout,
+    CancelLayout,
+    ResetLayout,
 }
 
 impl Launcher {
@@ -34,6 +39,9 @@ impl Launcher {
             Stroke::new(1.0, palette.outline),
             StrokeKind::Inside,
         );
+        if let View::EditLayout(draft) = self.view {
+            return self.draw_layout_editor(ui, &palette, draft);
+        }
         // No fill, so the background shows through.
         egui::CentralPanel::default()
             .frame(Frame::new().inner_margin(Margin::same(10)))
@@ -45,6 +53,8 @@ impl Launcher {
         match self.view {
             View::Search => self.draw_search(ui),
             View::Settings => self.draw_settings(ui),
+            // Drawn by `show_window`, which gives it the whole window.
+            View::EditLayout(_) => Action::None,
         }
     }
 

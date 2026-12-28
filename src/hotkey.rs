@@ -2,7 +2,6 @@
 
 use std::sync::mpsc::{self, Receiver};
 
-use eframe::egui;
 use global_hotkey::{
     GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
     hotkey::{Code, HotKey, Modifiers},
