@@ -12,6 +12,14 @@ impl Frontend for Launcher {
     // Still called while the window is hidden.
     fn logic(&mut self, ctx: &egui::Context) {
         self.icons.drain(ctx);
+        self.apply_rescan(ctx);
+        let asked = self
+            .shows
+            .as_ref()
+            .is_some_and(|shows| shows.try_iter().count() > 0);
+        if asked && !self.uninstaller.done {
+            self.bring_up(ctx);
+        }
         if self.hotkey.take_pressed() && !self.uninstaller.done {
             if self.recorder.active {
                 self.record_current();
@@ -159,6 +167,10 @@ impl Launcher {
             ctx.request_repaint();
         } else if view == View::Search && (keys.enter || action == Action::Launch) {
             self.launch_selected(&ctx);
+        } else if view == View::Search && keys.admin {
+            self.run_selected_as_admin(&ctx);
+        } else if view == View::Search && keys.location {
+            self.open_selected_location(&ctx);
         } else if lost_focus {
             self.hide(&ctx);
         }

@@ -7,6 +7,10 @@ pub(super) struct Keys {
     pub(super) quit: bool,
     pub(super) escape: bool,
     pub(super) enter: bool,
+    /// Ctrl+Shift+Enter: run as administrator.
+    pub(super) admin: bool,
+    /// Ctrl+O: open the file location.
+    pub(super) location: bool,
     pub(super) tab: bool,
     pub(super) up: usize,
     pub(super) down: usize,
@@ -23,10 +27,17 @@ impl Keys {
         input.consume_key(Modifiers::NONE, Key::Tab);
         input.consume_key(Modifiers::NONE, Key::Escape);
         input.consume_key(Modifiers::NONE, Key::Enter);
+        // Read from the event itself, as the modifiers may be let go by now.
+        let admin = input.events.iter().any(is_admin_enter);
+        input.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Enter);
+        let location = first_press(&input.events, Key::O);
         Self {
             quit: input.consume_key(Modifiers::COMMAND, Key::Q) && quit,
             escape,
-            enter,
+            // One press does one thing.
+            enter: enter && !admin,
+            admin,
+            location: input.consume_key(Modifiers::COMMAND, Key::O) && location,
             tab,
             up: input.count_and_consume_key(Modifiers::NONE, Key::ArrowUp),
             down: input.count_and_consume_key(Modifiers::NONE, Key::ArrowDown),
@@ -51,6 +62,14 @@ pub(super) fn discard_typing(input: &mut InputState) {
 
 fn is_typing(event: &Event) -> bool {
     matches!(event, Event::Key { .. } | Event::Text(_) | Event::Ime(_))
+}
+
+fn is_admin_enter(event: &Event) -> bool {
+    matches!(
+        event,
+        Event::Key { key: Key::Enter, pressed: true, repeat: false, modifiers, .. }
+            if modifiers.command && modifiers.shift
+    )
 }
 
 fn first_press(events: &[Event], wanted: Key) -> bool {

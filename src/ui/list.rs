@@ -34,7 +34,7 @@ pub(super) fn build(
     filters: &Filters,
 ) -> Vec<usize> {
     if !listing.query.is_empty() {
-        return search::search(apps, listing.query, limit);
+        return search::search(apps, listing.query, listing.recents, limit);
     }
     match listing.mode {
         // Only All Apps is filtered: a search and Recents reach everything.

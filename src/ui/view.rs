@@ -71,12 +71,14 @@ impl Launcher {
         // Placed before the list, so the list gets only what is left.
         let escape = if shortcut.is_some() { "hide" } else { "quit" };
         let searching = !self.query.is_empty();
-        let mut keys = vec![("ENTER", "run"), ("ESC", escape), ("CTRL+Q", "quit")];
+        let enter = if self.answer.is_some() { "copy" } else { "run" };
+        let mut keys = vec![("ENTER", enter), ("ESC", escape), ("CTRL+Q", "quit")];
         if !searching {
             keys.insert(1, ("TAB", "switch list"));
         }
         let count = count_label(self.results.len(), searching);
-        footer(ui, &palette, &keys, Some(&count));
+        let count = self.answer.is_none().then_some(count.as_str());
+        footer(ui, &palette, &keys, count);
 
         if self.draw_results(ui, &palette) {
             action = Action::Launch;
@@ -94,6 +96,7 @@ impl Launcher {
             self.history.error.as_ref(),
             self.hidden.error.as_ref(),
             self.icons.error.as_ref(),
+            self.rescan.error.as_ref(),
         ];
         for error in launcher_errors
             .into_iter()

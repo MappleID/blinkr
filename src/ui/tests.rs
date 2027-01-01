@@ -1,6 +1,7 @@
 //! Drives the real window headlessly with injected events. Nothing is launched
 //! and nothing is written to disk.
 
+mod features;
 mod harness;
 mod prompts;
 mod uninstall;

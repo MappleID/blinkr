@@ -8,7 +8,7 @@ mod data;
 mod helper;
 mod instance;
 
-pub use instance::mark_running;
+pub use instance::{ShowSignal, claim};
 
 /// Removes the sign-in entry and saved files, and arranges for this program
 /// file to be deleted once the process has exited. The caller must then quit

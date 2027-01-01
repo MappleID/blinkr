@@ -15,6 +15,7 @@ mod list;
 mod listing;
 mod motion;
 mod preferences;
+mod rescan;
 mod selection;
 mod settings_view;
 #[cfg(test)]
@@ -25,12 +26,15 @@ mod view;
 mod visibility;
 mod widgets;
 
+use std::sync::mpsc::{self, Receiver};
+
 use crate::{
     autostart,
     focus::FocusWatch,
     hotkey::Hotkey,
     launcher,
     types::{AppEntry, AppError, Layout},
+    uninstall::ShowSignal,
     window::{self, WindowSpec},
 };
 use caret::Blink;
@@ -40,6 +44,7 @@ use hotkey_panel::Recorder;
 use icon_cache::IconCache;
 use motion::Motion;
 use preferences::Preferences;
+use rescan::Rescan;
 use uninstall_panel::Uninstaller;
 
 const TITLE: &str = "Blinkr";
@@ -51,7 +56,7 @@ const SEARCH_ID: &str = "search box";
 const FOCUS_ATTEMPTS: u8 = 3;
 
 /// Opens the launcher window and blocks until the user quits.
-pub fn run(apps: Vec<AppEntry>) -> Result<(), AppError> {
+pub fn run(apps: Vec<AppEntry>, show: ShowSignal) -> Result<(), AppError> {
     let spec = WindowSpec {
         title: TITLE,
         size: SIZE,
@@ -61,13 +66,30 @@ pub fn run(apps: Vec<AppEntry>) -> Result<(), AppError> {
         let hotkey = Hotkey::register(ctx, prefs.settings.hotkey);
         let mut launcher = Launcher::new(apps, hotkey, prefs, History::load(), HiddenApps::load());
         let order = list::load_order(&launcher.apps, &launcher.history.paths);
-        launcher.icons.start(ctx, order);
+        launcher.icons.load(ctx, order);
+        launcher.shows = Some(listen(ctx, show));
         if autostart::launched_at_startup() {
             launcher.start_hidden();
         }
         launcher.prefs.apply(ctx);
         launcher
     })
+}
+
+/// Wakes the window whenever a second copy asks for it.
+fn listen(ctx: &egui::Context, show: ShowSignal) -> Receiver<()> {
+    let (sender, shows) = mpsc::channel();
+    let ctx = ctx.clone();
+    let listening = show.listen(move || {
+        if sender.send(()).is_err() {
+            eprintln!("show request dropped: the window is closed");
+        }
+        ctx.request_repaint();
+    });
+    if let Err(error) = listening {
+        eprintln!("cannot listen for a second copy: {error}");
+    }
+    shows
 }
 
 /// Which page the window is showing.
@@ -90,14 +112,23 @@ struct Launcher {
     /// Apps the user removed from All Apps.
     hidden: HiddenApps,
     icons: IconCache,
-    /// Opens an app; swapped out by tests so nothing is really started.
+    /// Opens an app; swapped out by tests so nothing is really started, as are
+    /// the two below.
     launch: fn(&AppEntry) -> Result<(), AppError>,
+    run_as_admin: fn(&AppEntry) -> Result<bool, AppError>,
+    open_location: fn(&AppEntry) -> Result<(), AppError>,
+    /// Looks for new apps each time the window is shown.
+    rescan: Rescan,
+    /// Requests to show the window, from a second copy.
+    shows: Option<Receiver<()>>,
     blink: Blink,
     /// Gives the search box keyboard focus on the next frame.
     focus_box: bool,
     view: View,
     query: String,
     results: Vec<usize>,
+    /// The value of the typed sum, which then replaces the list.
+    answer: Option<String>,
     selected: usize,
     scroll_to_selected: bool,
     /// Jumps the list back to its start, for a new list.
@@ -132,11 +163,16 @@ impl Launcher {
             hidden,
             icons: IconCache::default(),
             launch: launcher::launch,
+            run_as_admin: launcher::run_as_admin,
+            open_location: launcher::open_location,
+            rescan: Rescan::default(),
+            shows: None,
             blink: Blink::default(),
             focus_box: true,
             view: View::Search,
             query: String::new(),
             results: Vec::new(),
+            answer: None,
             selected: 0,
             scroll_to_selected: false,
             scroll_to_top: true,

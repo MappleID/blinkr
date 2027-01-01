@@ -35,6 +35,21 @@ impl Launcher {
         ctx.send_viewport_cmd(ViewportCommand::Visible(true));
         ctx.send_viewport_cmd(ViewportCommand::Focus);
         ctx.request_repaint();
+        self.rescan.start(ctx);
+    }
+
+    /// Opening the program again: shows a hidden window, and brings a shown one
+    /// forward, leaving what is typed in it.
+    pub(super) fn bring_up(&mut self, ctx: &egui::Context) {
+        if !self.visible {
+            self.show(ctx);
+            return;
+        }
+        ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+        ctx.send_viewport_cmd(ViewportCommand::Focus);
+        ctx.request_repaint();
+        // Without a hotkey this is the only way to ask for a fresh list.
+        self.rescan.start(ctx);
     }
 
     pub(super) fn hide(&mut self, ctx: &egui::Context) {

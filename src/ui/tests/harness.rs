@@ -18,16 +18,23 @@ use crate::{
         Launcher, SEARCH_ID, SIZE, hidden_apps::HiddenApps, history::History,
         preferences::Preferences,
     },
+    window::Frontend,
 };
 
 thread_local! {
     static UNINSTALLS: Cell<usize> = const { Cell::new(0) };
+    static ELEVATE: Cell<bool> = const { Cell::new(true) };
     static LAUNCHED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Names of the apps the launcher asked to open on this test's thread.
 pub(super) fn launched() -> Vec<String> {
     LAUNCHED.with_borrow(Vec::clone)
+}
+
+/// What the fake administrator prompt answers on this test's thread.
+pub(super) fn accept_elevation(accept: bool) {
+    ELEVATE.set(accept);
 }
 
 /// How often the launcher asked to be uninstalled on this test's thread.
@@ -55,6 +62,8 @@ pub(super) struct Harness {
     pub(super) repaint_delay: Duration,
     /// Labels and rectangles of the last frame's widgets.
     widgets: Vec<(String, Rect)>,
+    /// Text the launcher asked to put on the clipboard, which is left alone.
+    pub(super) copied: Vec<String>,
 }
 
 impl Harness {
@@ -80,6 +89,16 @@ impl Harness {
             LAUNCHED.with_borrow_mut(|names| names.push(app.name.clone()));
             Ok(())
         };
+        // Recorded with what was asked, and nothing is started or elevated.
+        launcher.run_as_admin = |app| {
+            LAUNCHED.with_borrow_mut(|names| names.push(format!("admin {}", app.name)));
+            Ok(ELEVATE.get())
+        };
+        launcher.open_location = |app| {
+            LAUNCHED.with_borrow_mut(|names| names.push(format!("location {}", app.name)));
+            Ok(())
+        };
+        launcher.rescan.scan = || Ok(Vec::new());
         // Never the real thing.
         launcher.uninstaller.run = || {
             UNINSTALLS.set(UNINSTALLS.get() + 1);
@@ -95,6 +114,7 @@ impl Harness {
             focused: true,
             repaint_delay: Duration::MAX,
             widgets: Vec::new(),
+            copied: Vec::new(),
         };
         // The first frames lay the window out.
         harness.frame(Vec::new());
@@ -113,7 +133,11 @@ impl Harness {
             ..RawInput::default()
         };
         let launcher = &mut self.launcher;
-        let mut output = self.ctx.run_ui(input, |ui| launcher.frame(ui));
+        // One pass as the window runs it.
+        let mut output = self.ctx.run_ui(input, |ui| {
+            launcher.logic(ui.ctx());
+            launcher.frame(ui);
+        });
         if let Some(update) = output.platform_output.accesskit_update.take() {
             self.widgets = update
                 .nodes
@@ -128,6 +152,11 @@ impl Harness {
                     Some((label.to_owned(), rect))
                 })
                 .collect();
+        }
+        for command in &output.platform_output.commands {
+            if let egui::OutputCommand::CopyText(text) = command {
+                self.copied.push(text.clone());
+            }
         }
         self.repaint_delay = output
             .viewport_output

@@ -1,6 +1,6 @@
 //! The result list, drawn as terminal rows.
 
-use std::ops::Range;
+use std::{ops::Range, path::Path};
 
 use egui::{self, Rect, RichText, ScrollArea, TextStyle, pos2, vec2};
 
@@ -18,6 +18,9 @@ impl Launcher {
     pub(super) fn draw_results(&mut self, ui: &mut egui::Ui, palette: &Palette) -> bool {
         // Taken even for an empty list, so it cannot mask a later scroll.
         let jumped = std::mem::take(&mut self.scroll_to_top);
+        if let Some(answer) = &self.answer {
+            return answer_row(ui, palette, answer);
+        }
         if self.results.is_empty() {
             ui.label(RichText::new(self.empty_message()).color(palette.dim));
             return false;
@@ -112,4 +115,17 @@ impl Launcher {
             "no apps to list: type to search".to_owned()
         }
     }
+}
+
+/// The value of a typed sum, as the only row. Returns true if clicked.
+fn answer_row(ui: &mut egui::Ui, palette: &Palette, answer: &str) -> bool {
+    let name = format!("= {answer}");
+    let row = Row {
+        path: Path::new("calculator answer"),
+        name: &name,
+        icon: None,
+        selected: true,
+        height: ui.text_style_height(&TextStyle::Body) + 8.0,
+    };
+    result_row(ui, palette, &row).clicked()
 }

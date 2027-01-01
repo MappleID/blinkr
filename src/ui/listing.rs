@@ -5,7 +5,7 @@ use super::{
     list::{Filters, Listing},
     selection,
 };
-use crate::{filter, types::ListMode};
+use crate::{calc, filter, types::ListMode};
 
 impl Launcher {
     pub(super) fn refresh(&mut self) {
@@ -21,7 +21,11 @@ impl Launcher {
             is_extra: filter::is_extra,
             is_windows_tool: filter::is_windows_tool,
         };
-        self.results = list::build(&self.apps, &listing, MAX_RESULTS, &filters);
+        self.answer = calc::evaluate(&self.query);
+        self.results = match self.answer {
+            Some(_) => Vec::new(),
+            None => list::build(&self.apps, &listing, MAX_RESULTS, &filters),
+        };
         self.selected = selection::clamp(self.selected, self.results.len());
     }
 

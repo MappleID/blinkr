@@ -158,10 +158,18 @@ impl Default for Settings {
 #[derive(Debug)]
 pub enum AppError {
     NoStartMenu,
-    Launch { path: PathBuf, source: io::Error },
+    Launch {
+        path: PathBuf,
+        source: io::Error,
+    },
+    /// Something the shell cannot do for this app.
+    Shell(String),
     Hotkey(String),
     Ui(String),
-    Settings { path: PathBuf, source: io::Error },
+    Settings {
+        path: PathBuf,
+        source: io::Error,
+    },
     Autostart(String),
     Icon(String),
     Uninstall(String),
@@ -174,6 +182,7 @@ impl fmt::Display for AppError {
             Self::Launch { path, source } => {
                 write!(f, "failed to launch {}: {source}", path.display())
             }
+            Self::Shell(message) => write!(f, "{message}"),
             Self::Hotkey(message) => write!(f, "hotkey error: {message}"),
             Self::Ui(message) => write!(f, "UI error: {message}"),
             Self::Settings { path, source } => {
@@ -191,6 +200,7 @@ impl Error for AppError {
         match self {
             Self::Launch { source, .. } | Self::Settings { source, .. } => Some(source),
             Self::NoStartMenu
+            | Self::Shell(_)
             | Self::Hotkey(_)
             | Self::Ui(_)
             | Self::Autostart(_)

@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.4 (unreleased)
+
+### Added
+- **New apps appear without a restart:** the list is rescanned in the background each time the window is shown.
+- **Run as administrator** (Ctrl+Shift+Enter) and **open file location** (Ctrl+O).
+- **Calculator:** type a sum, press Enter to copy the result.
+
+### Changed
+- Search favours recently opened apps.
+- Opening `blinkr.exe` while it is running shows that window instead of starting a second copy. Quit v1.3 or older before running this version, or opening it does nothing.
+
 ## v1.3 (2026-12-27)
 
 Lists Store apps and games, and lets you choose the hotkey.

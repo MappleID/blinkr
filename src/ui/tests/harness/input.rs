@@ -1,5 +1,10 @@
 //! What a test does to the window: keys, clicks and the wheel.
 
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
+
 use egui::{
     Event, Key, Modifiers, MouseWheelSource, MouseWheelUnit, PointerButton, Pos2, TouchPhase,
     ViewportCommand, pos2, vec2,
@@ -20,6 +25,34 @@ impl Harness {
         let mut commands = self.frame(vec![event(true)]);
         commands.extend(self.frame(vec![event(false)]));
         commands
+    }
+
+    /// A key pressed with modifiers held.
+    pub(in crate::ui::tests) fn chord(&mut self, key: Key, modifiers: Modifiers) {
+        for pressed in [true, false] {
+            self.frame(vec![Event::Key {
+                key,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers,
+            }]);
+        }
+    }
+
+    /// Lets a scan send its result without running a pass to take it in.
+    pub(in crate::ui::tests) fn wait_for_scan_thread(&self) {
+        thread::sleep(Duration::from_millis(500));
+    }
+
+    /// Runs passes until the background scan has been taken in.
+    pub(in crate::ui::tests) fn finish_rescan(&mut self) {
+        let end = Instant::now() + Duration::from_secs(30);
+        while self.launcher.rescan.running() && Instant::now() < end {
+            self.frame(Vec::new());
+            thread::yield_now();
+        }
+        self.frame(Vec::new());
     }
 
     /// What Alt+Space does to a shown window.

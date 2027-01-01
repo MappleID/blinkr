@@ -2,7 +2,7 @@
 //! Kept in memory only.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::{Path, PathBuf},
     sync::mpsc::{Receiver, TryRecvError},
 };
@@ -11,7 +11,7 @@ use egui::{self, ColorImage, TextureHandle, TextureOptions};
 
 use crate::{
     icons::{self, Loaded},
-    types::{AppError, Icon},
+    types::{AppEntry, AppError, Icon},
 };
 
 #[derive(Default)]
@@ -19,6 +19,8 @@ pub(super) struct IconCache {
     /// `None` before the loader starts and after it finishes.
     receiver: Option<Receiver<Loaded>>,
     textures: HashMap<PathBuf, TextureHandle>,
+    /// Asked for while the loader was still busy.
+    waiting: Vec<PathBuf>,
     pub(super) error: Option<AppError>,
     /// Icons that could not be read; their rows keep the placeholder.
     failed: usize,
@@ -26,8 +28,24 @@ pub(super) struct IconCache {
 }
 
 impl IconCache {
-    /// Starts loading `paths` in order. Call once.
-    pub(super) fn start(&mut self, ctx: &egui::Context, paths: Vec<PathBuf>) {
+    /// Loads `paths` in order, after any already on their way.
+    pub(super) fn load(&mut self, ctx: &egui::Context, paths: Vec<PathBuf>) {
+        self.waiting.extend(paths);
+        self.start_waiting(ctx);
+    }
+
+    /// Lets go of the icons of apps that are no longer listed.
+    pub(super) fn retain(&mut self, apps: &[AppEntry]) {
+        let listed: HashSet<_> = apps.iter().map(|app| &app.path).collect();
+        self.textures.retain(|path, _| listed.contains(path));
+        self.waiting.retain(|path| listed.contains(path));
+    }
+
+    fn start_waiting(&mut self, ctx: &egui::Context) {
+        if self.receiver.is_some() || self.waiting.is_empty() {
+            return;
+        }
+        let paths = std::mem::take(&mut self.waiting);
         let repaint = ctx.clone();
         match icons::spawn_loader(paths, move || repaint.request_repaint()) {
             Ok(receiver) => self.receiver = Some(receiver),
@@ -60,6 +78,7 @@ impl IconCache {
             }
         }
         self.receiver = None;
+        self.start_waiting(ctx);
     }
 
     /// A note for the settings page when some icons could not be read.
@@ -131,5 +150,28 @@ mod tests {
         assert_eq!(cache.failed, 2);
         assert!(cache.failure_note().is_some());
         assert!(cache.receiver.is_none());
+    }
+
+    #[test]
+    fn new_paths_wait_for_a_busy_loader_and_unlisted_icons_are_dropped() {
+        let ctx = egui::Context::default();
+        let (sender, receiver) = mpsc::channel();
+        let mut cache = IconCache {
+            receiver: Some(receiver),
+            ..IconCache::default()
+        };
+        let listed = [AppEntry {
+            name: "new".to_owned(),
+            path: "new".into(),
+        }];
+        sender.send(("old".into(), Ok(icon(2, 16)))).unwrap();
+        cache.load(&ctx, vec!["new".into(), "gone".into()]);
+        cache.drain(&ctx);
+        cache.retain(&listed);
+        assert!(cache.get(Path::new("old")).is_none());
+        assert_eq!(cache.waiting, [PathBuf::from("new")]);
+        drop(sender);
+        cache.drain(&ctx);
+        assert!(cache.waiting.is_empty() && cache.receiver.is_some());
     }
 }

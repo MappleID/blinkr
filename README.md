@@ -33,6 +33,12 @@ The exe is not code-signed, so Windows SmartScreen will likely warn you the firs
 - Microsoft Store and other packaged apps.
 - Game shortcuts (`.url` files from Steam, Epic and other launchers) on the Start Menu or Desktop.
 
+The list is refreshed each time the window is shown, so newly installed apps appear without a restart. Store apps are listed again only after one seems to have been installed or removed, and otherwise every 10 minutes at most. Searches favour apps you opened recently.
+
+## Calculator
+
+Type a sum such as `12*(3+4)` to see the result, and press Enter to copy it. It knows `+ - * / % ^` (`%` is the remainder), parentheses and decimals written with a point.
+
 ## Gallery
 
 | All apps (Matrix) | Search (Synthwave) |
@@ -62,10 +68,15 @@ The built program is `target\release\blinkr.exe`. You can run it directly from t
 | Move through results | Up / Down |
 | Switch All Apps / Recents | Tab, or click |
 | Open the selected app | Enter, or click it |
+| Run it as administrator | Ctrl+Shift+Enter |
+| Open its file location | Ctrl+O |
+| Copy a calculator result | Enter, or click it |
 | Hide an app from All Apps | Right-click it |
 | Hide the window | Esc, or click outside it |
 | Settings | Click the gear |
 | Quit | Ctrl+Q |
+
+Only one Blinkr runs at a time: opening `blinkr.exe` again shows the window of the one already running. If that one runs as administrator and cannot be reached, a second window opens instead. Run as administrator works for desktop programs, not for Store apps or game shortcuts. Open file location selects the app's shortcut in Explorer; Store apps have none.
 
 The show/hide hotkey defaults to Alt+Space. If another program already uses your hotkey (PowerToys Run uses Alt+Space, for example), Blinkr shows an error and stays open. Pick a different hotkey in Settings, or change the other program's shortcut and start Blinkr again.
 
